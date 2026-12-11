@@ -57,6 +57,8 @@ Biến môi trường:
 | `PORT` | Cổng chạy, mặc định 3000 |
 | `DATA_DIR` | Thư mục lưu dữ liệu (bài viết, tài khoản, luận giải đã sửa). Mặc định `backend/data` |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | Tạo quản trị viên đầu tiên khi chưa có tài khoản nào. Mật khẩu ít nhất 8 ký tự |
+| `TRO_LY_GIOI_HAN` | Số câu hỏi AI cho mỗi IP trong 10 phút, mặc định 20; phải là số nguyên dương an toàn, cấu hình sai làm máy chủ từ chối khởi động |
+| `TRUST_PROXY` | Danh sách IP/CIDR của reverse proxy được tin, cách nhau bằng dấu phẩy. Bỏ trống mặc định chạy trực tiếp, bỏ qua `X-Forwarded-For`/`X-Forwarded-Proto`; không nhận boolean, số hop, CIDR `/0` hoặc IPv6 mapped với prefix ≤ 96 |
 
 ## Trang quản trị
 
@@ -78,11 +80,13 @@ Dữ liệu nằm trong `DATA_DIR/du-lieu.json` (có mật khẩu đã băm, đ�
 
 ## Đưa lên mạng
 
-Trang quản trị cần backend chạy trên một máy chủ (Render, Railway, VPS…). Lưu ý:
+Website hiện chỉ triển khai frontend trên GitHub Pages; backend tùy chọn chưa triển khai production. Trang quản trị cần backend chạy trên một máy chủ (Render, Railway, VPS…). Khi tự triển khai backend, lưu ý:
 
 - Chọn gói có **ổ đĩa bền vững** và đặt `DATA_DIR` vào đó. Ổ đĩa mặc định của các gói miễn phí bị xóa mỗi lần khởi động lại, mất hết bài viết và tài khoản.
 - Đặt `ADMIN_USER`, `ADMIN_PASSWORD` cho lần chạy đầu, đăng nhập, đổi mật khẩu, rồi xóa hai biến đó.
 - Phiên đăng nhập lưu trong bộ nhớ: khởi động lại máy chủ thì phải đăng nhập lại. Chỉ chạy **một** tiến trình máy chủ.
+- Nếu TLS kết thúc ở reverse proxy, xác minh IP/CIDR của proxy rồi đặt `TRUST_PROXY` theo đúng đường truy cập thực tế. Ví dụ proxy cùng máy có thể dùng `TRUST_PROXY='127.0.0.1/32,::1/128' npm start`; không sao chép danh sách này cho nhà cung cấp khác. Proxy phải ghi đúng IP client và giao thức vào các header chuyển tiếp, đồng thời cổng Node chỉ nhận kết nối từ các proxy đã chọn. Khi đó giới hạn đăng nhập/AI dùng IP client và cookie đăng nhập có `Secure` với HTTPS. Bỏ trống sau proxy sẽ gom giới hạn theo IP proxy và không nhận biết HTTPS do proxy kết thúc.
+- Trước khi bật cấu hình proxy trên production, kiểm tra đường truy cập trực tiếp, chuỗi proxy và việc ghi đè header tại nơi triển khai. Test local không xác minh topology production.
 - Khi web công khai vẫn đặt ở GitHub Pages, sửa `frontend/js/api.js`: điền địa chỉ backend vào `TUVI_API` để trang Bài viết, trang chủ và luận giải lấy nội dung từ trang quản trị. Để trống thì GitHub Pages dùng nội dung có sẵn trong file HTML.
 
 ## API

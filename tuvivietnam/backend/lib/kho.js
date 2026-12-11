@@ -22,7 +22,25 @@ function moKho(thuMuc) {
   return {
     get data() { return data; },
     /** Sửa dữ liệu trong fn rồi lưu xuống đĩa */
-    sua(fn) { const kq = fn(data); luu(); return kq; },
+    sua(fn) {
+      // Giữ cả tham chiếu cũ: callback quản trị có thể sửa trực tiếp user/bài đã lấy từ kho.
+      const truoc = new Map();
+      const chup = v => {
+        if (!v || typeof v !== 'object' || truoc.has(v)) return;
+        truoc.set(v, Array.isArray(v) ? v.slice() : { ...v });
+        Object.values(v).forEach(chup);
+      };
+      chup(data);
+      try { const kq = fn(data); luu(); return kq; }
+      catch (e) {
+        for (const [v, cu] of truoc) {
+          for (const k of Object.keys(v)) delete v[k];
+          Object.assign(v, cu);
+          if (Array.isArray(v)) v.length = cu.length;
+        }
+        throw e;
+      }
+    },
   };
 }
 

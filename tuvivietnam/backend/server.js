@@ -1,5 +1,7 @@
 // Máy chủ Tử Vi Việt Nam: API lập lá số + luận giải, và phục vụ luôn các trang trong ../frontend
 const path = require('path');
+const { isIP } = require('net');
+const { URL } = require('url');
 const express = require('express');
 // Dùng chung engine với frontend để trình duyệt và máy chủ luôn ra cùng một kết quả
 const TuVi = require('../frontend/js/tuvi.js');
@@ -14,6 +16,16 @@ const TongHop = require('../frontend/js/tong-hop.js');
 const { moKho } = require('./lib/kho');
 const quanTri = require('./quan-tri');
 
+const GIOI_HAN = Number(process.env.TRO_LY_GIOI_HAN ?? 20);
+if (!Number.isSafeInteger(GIOI_HAN) || GIOI_HAN < 1) throw new Error('TRO_LY_GIOI_HAN cần là số nguyên dương an toàn.');
+const PROXY = (process.env.TRUST_PROXY || '').trim(), PROXY_TIN_CAY = PROXY ? PROXY.split(',').map(v => v.trim()) : [];
+for (const p of PROXY_TIN_CAY) {
+  const [ip, mask, ...du] = p.split('/'), version = isIP(ip);
+  // Chuẩn hóa cả dạng dotted và hex: IPv6 mapped /96 tương đương IPv4 /0.
+  const mapped = version === 6 && /^\[::ffff:[\da-f]+:[\da-f]+\]$/.test(new URL(`http://[${ip.split('%')[0]}]/`).hostname);
+  if (!version || du.length || (mask !== undefined && (!/^\d+$/.test(mask) || Number(mask) < (mapped ? 97 : 1) || Number(mask) > (version === 4 ? 32 : 128))))
+    throw new Error('TRUST_PROXY cần danh sách IP/CIDR cụ thể; không nhận boolean, số hop, /0 hoặc IPv6 mapped với prefix ≤ 96.');
+}
 const FRONTEND = path.join(__dirname, '..', 'frontend');
 // DATA_DIR nên trỏ tới ổ đĩa bền vững khi chạy trên máy chủ thật (dữ liệu bài viết, tài khoản nằm ở đây)
 const kho = moKho(process.env.DATA_DIR || path.join(__dirname, 'data'));
@@ -21,7 +33,7 @@ if (quanTri.taoAdminDauTien(kho, process.env)) console.log(`Đã tạo quản tr
 LuanGiai.apDung(kho.data.luanGiai);
 
 const app = express();
-app.set('trust proxy', 1); // chạy sau proxy HTTPS của nhà cung cấp hosting: lấy đúng IP và bật cookie Secure
+app.set('trust proxy', PROXY_TIN_CAY.length ? PROXY_TIN_CAY : false);
 app.use(express.json({ limit: '300kb' }));
 
 // API công khai cho phép gọi từ trang khác (frontend đặt ở GitHub Pages); API quản trị thì không
@@ -131,12 +143,14 @@ app.post('/api/tong-hop', (req, res) => {
 // Hệ thống tính dữ liệu bằng bộ quy tắc của site (TroLy.tinh); mô hình AI chỉ nhận dữ liệu đã tính để diễn giải.
 // Bật AI: đặt ANTHROPIC_API_KEY (tùy chọn ANTHROPIC_MODEL, ANTHROPIC_BASE_URL). Không có khóa thì trả lời theo mẫu.
 // ponytail: giới hạn lượt hỏi theo IP trong bộ nhớ một tiến trình; nhiều máy chủ thì chuyển sang kho chung (Redis)
-const luotHoi = new Map(), GIOI_HAN = Number(process.env.TRO_LY_GIOI_HAN || 20), CUA_SO = 10 * 60 * 1000;
+const luotHoi = new Map(), CUA_SO = 10 * 60 * 1000;
 function quaGioiHan(ip) {
   const now = Date.now(), ds = (luotHoi.get(ip) || []).filter(t => now - t < CUA_SO);
-  ds.push(now); luotHoi.set(ip, ds);
+  const chan = ds.length >= GIOI_HAN;
+  if (!chan) ds.push(now);
+  luotHoi.set(ip, ds);
   if (luotHoi.size > 5000) for (const [k, v] of luotHoi) if (!v.some(t => now - t < CUA_SO)) luotHoi.delete(k);
-  return ds.length > GIOI_HAN;
+  return chan;
 }
 function docHoSo(h) {
   if (h == null) return {};
