@@ -27,18 +27,23 @@
 
   $('form').addEventListener('submit', e => {
     e.preventDefault();
+    $('kq').hidden = true;
     const khongGio = $('khong-gio').checked, ngay = docNgay('', !khongGio), noi = noiSinh();
     const loi = typeof ngay === 'string' ? ngay : typeof noi === 'string' ? noi : '';
     $('loi').hidden = !loi; $('loi').textContent = loi;
     if (loi) return;
-    const bd = ChiemTinh.banDoSao({ ...ngay, coGio: !khongGio, tz: noi.tz, viDo: noi.viDo, kinhDo: noi.kinhDo });
-    ve(bd, ngay, noi, khongGio);
+    try {
+      const bd = ChiemTinh.banDoSao({ ...ngay, coGio: !khongGio, tz: noi.tz, viDo: noi.viDo, kinhDo: noi.kinhDo });
+      ve(bd, ngay, noi, khongGio);
+    } catch (er) { $('loi').hidden = false; $('loi').textContent = er.message; return; }
     $('kq').hidden = false;
     $('kq').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
 
   // Trang chủ mở trang này với #ngay=YYYY-MM-DD&gio=HH:MM&noi=vn-0&tz=...: điền sẵn rồi vẽ luôn. Giờ là giữa canh giờ, sửa được.
   const q = new URLSearchParams(location.hash.slice(1)), ngayQ = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get('ngay') || '');
+  let gioUoc = q.get('gio-uoc') === '1';
+  ['h', 'mi'].forEach(id => $(id).addEventListener('input', () => { gioUoc = false; }));
   if (ngayQ) {
     [$('y').value, $('m').value, $('d').value] = [ngayQ[1], String(+ngayQ[2]), String(+ngayQ[3])];
     const g = /^(\d{2}):(\d{2})$/.exec(q.get('gio') || '');
@@ -56,6 +61,7 @@
 
   function ve(bd, n, noi, khongGio) {
     $('tom-tat').textContent = `Sinh ngày ${hai(n.d)}/${hai(n.m)}/${n.y}${khongGio ? ' (không rõ giờ)' : ` lúc ${hai(n.h)}:${hai(n.mi)}`} tại ${noi.ten}, ${bd.thoiDiem.lech}.`;
+    if (gioUoc && !khongGio) $('tom-tat').textContent += ' Giờ sinh đang ước tính theo giữa canh giờ từ trang chủ. Hãy sửa giờ/phút để xác định cung Mọc; với giờ Tý, kiểm tra ngày sinh nếu sinh gần nửa đêm.';
     const b3 = bd.bigThree, the = (nhan, kyHieu, x, them) => {
       if (!x) return `<div class="b3"><span class="nhan">${nhan}</span><h3>Chưa xác định</h3><p>Cần giờ sinh và nơi sinh để biết cung Mọc, vì cung Mọc đổi khoảng 2 giờ một lần.</p></div>`;
       const c = theoId[x.cung];

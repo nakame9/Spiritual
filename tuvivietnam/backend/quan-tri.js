@@ -119,6 +119,7 @@ module.exports = function quanTri({ kho, LuanGiai }) {
     const u = kho.data.nguoiDung.find(x => x.id === req.params.id), b = req.body || {};
     if (!u) return loi(res, 404, 'Không tìm thấy người dùng.');
     const laMinh = u.id === req.user.id;
+    if (b.khoa !== undefined && typeof b.khoa !== 'boolean') return loi(res, 400, 'khoa cần là true hoặc false.');
     if (b.tenHienThi !== undefined && !chuoi(b.tenHienThi, 1, 60)) return loi(res, 400, 'Tên hiển thị cần từ 1 đến 60 ký tự.');
     if (b.vaiTro !== undefined && !VAI_TRO.includes(b.vaiTro)) return loi(res, 400, 'Vai trò không hợp lệ.');
     if (b.matKhau !== undefined) { const e = X.kiemMatKhau(b.matKhau); if (e) return loi(res, 400, e); }
@@ -128,7 +129,7 @@ module.exports = function quanTri({ kho, LuanGiai }) {
     kho.sua(() => {
       if (b.tenHienThi !== undefined) u.tenHienThi = b.tenHienThi.trim();
       if (b.vaiTro !== undefined) u.vaiTro = b.vaiTro;
-      if (b.khoa !== undefined) u.khoa = !!b.khoa;
+      if (b.khoa !== undefined) u.khoa = b.khoa;
       if (b.matKhau !== undefined) u.matKhau = X.bamMatKhau(b.matKhau);
     });
     if (u.khoa || b.matKhau !== undefined) X.xoaPhienCua(u.id);

@@ -1,14 +1,24 @@
 // Kiểm tra dữ liệu 12 cung, thiên văn, luận giải và API: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
+const http = require('node:http');
 const HD = require('../../frontend/js/cung-hoang-dao.js');
 const TV = require('../../frontend/js/thien-van.js');
 const LG = require('../../frontend/js/luan-giai.js');
 const app = require('../server.js');
 
 let server, base;
-before(() => new Promise(ok => { server = app.listen(0, () => { base = `http://localhost:${server.address().port}`; ok(); }); }));
+before(() => new Promise(ok => { server = app.listen(0, () => { base = `http://localhost:${server.address().port}`; console.log(`Zodiac API fixture: ${base}; Node ${process.version} (${process.platform})`); ok(); }); }));
 after(() => server.close());
+// ponytail: HTTP local cho các test này; Fetch chặn một số cổng mà listen(0) có thể được cấp.
+const request = (url, options = {}) => new Promise((resolve, reject) => {
+  const req = http.request(url, { method: options.method, headers: options.headers }, res => {
+    let body = ''; res.setEncoding('utf8');
+    res.on('data', chunk => { body += chunk; }); res.on('error', reject);
+    res.on('end', () => resolve({ status: res.statusCode, json: () => JSON.parse(body) }));
+  });
+  req.on('error', reject); req.end(options.body);
+});
 const lech = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const chu = o => typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(chu) : []; // mọi chuỗi chữ trong kết quả
 
@@ -50,12 +60,44 @@ test('giờ địa phương theo múi giờ có lịch sử: miền Nam 1968 là
   assert.strictEqual(TV.sangUTC(2021, 7, 1, 9, 0, 'America/New_York').toISOString(), '2021-07-01T13:00:00.000Z');
 });
 
+test('DST: từ chối giờ bị bỏ qua, giờ lặp chọn lần đầu và ngày tự động dùng đầu ngày có thật', () => {
+  const gap = e => e.code === 'GIO_KHONG_TON_TAI' && /không tồn tại/.test(e.message);
+  assert.throws(() => TV.sangUTC(2024, 3, 10, 2, 30, 'America/New_York'), gap);
+  assert.strictEqual(TV.sangUTC(2024, 3, 10, 3, 30, 'America/New_York').toISOString(), '2024-03-10T07:30:00.000Z');
+  assert.strictEqual(TV.sangUTC(2024, 11, 3, 1, 30, 'America/New_York').toISOString(), '2024-11-03T05:30:00.000Z');
+  assert.strictEqual(TV.sangUTC(2024, 10, 27, 2, 30, 'Europe/Berlin').toISOString(), '2024-10-27T00:30:00.000Z');
+  assert.throws(() => TV.sangUTC(2024, 10, 6, 2, 15, 'Australia/Lord_Howe'), gap);
+  assert.throws(() => TV.sangUTC(2018, 11, 4, 0, 0, 'America/Sao_Paulo'), gap);
+  const n = { y: 2018, m: 11, d: 4, tz: 'America/Sao_Paulo' };
+  assert.strictEqual(LG.banDoSao({ ...n, coGio: false }).coGio, false);
+  assert.strictEqual(LG.xacDinhCung(n).coGio, false);
+  assert.throws(() => LG.xacDinhCung({ y: 2011, m: 12, d: 30, tz: 'Pacific/Apia' }), gap);
+  assert.strictEqual(LG.tuViNgay(0, 1947, 4, 1).loai, 'ngay');
+});
+
 test('sự kiện thiên văn: nghịch hành, giao cung, nhật nguyệt thực 2026', () => {
   const nh = TV.timNghichHanh('thuy', new Date('2024-01-01'), new Date('2025-01-01')).map(x => x.batDau.toISOString().slice(0, 10));
   assert.deepStrictEqual(nh, ['2023-12-13', '2024-04-01', '2024-08-05', '2024-11-26']);
   const xuan = TV.timGiaoCung('matTroi', new Date('2026-03-19'), new Date('2026-03-22'))[0];
   assert.strictEqual(xuan.cung, 0); assert.ok(Math.abs(xuan.t - new Date('2026-03-20T14:46Z')) < 3 * 60e3);
   assert.deepStrictEqual(TV.timThuc(new Date('2026-01-01'), new Date('2027-01-01')).map(x => `${x.loai}/${x.kieu}`), ['nhat/annular', 'nguyet/total', 'nhat/total', 'nguyet/partial']);
+});
+
+test('nghịch hành dài vẫn xuất hiện trong tuần, tháng giao đợt và không lọt ra ngoài khoảng', () => {
+  for (const [ma, tu, den, batDau, ketThuc] of [
+    ['hoa', '2027-03-15', '2027-03-22', '2027-01-10', '2027-04-01'],
+    ['hoa', '2027-04-01', '2027-05-01', '2027-01-10', '2027-04-01'],
+    ['thuy', '2025-03-15', '2025-03-22', '2025-03-15', '2025-04-07'],
+    ['kim', '2025-03-15', '2025-03-22', '2025-03-02', '2025-04-13'],
+  ]) {
+    const ds = TV.timNghichHanh(ma, new Date(tu), new Date(den));
+    assert.strictEqual(ds.length, 1, `${ma}: ${tu}–${den}`);
+    assert.strictEqual(ds[0].batDau.toISOString().slice(0, 10), batDau);
+    assert.strictEqual(ds[0].ketThuc.toISOString().slice(0, 10), ketThuc);
+  }
+  assert.deepStrictEqual(TV.timNghichHanh('hoa', new Date('2027-04-02'), new Date('2027-05-01')), []);
+  for (const r of [LG.tuViTuan(0, 2027, 3, 15), LG.tuViThang(0, 2027, 4)])
+    assert.ok(r.nghichHanh.some(x => x.sao === 'Sao Hỏa' && x.tu === '10/01/2027' && x.den === '01/04/2027'));
 });
 
 test('xác định cung: theo bảng, theo vị trí thật, ngày giao cung', () => {
@@ -107,7 +149,7 @@ test('bản đồ sao: nhà Whole Sign, góc chiếu, Big Three; không giờ si
 });
 
 test('API', async () => {
-  const get = async u => { const r = await fetch(base + u); return [r.status, await r.json()]; };
+  const get = async u => { const r = await request(base + u); return [r.status, await r.json()]; };
   assert.strictEqual((await get('/api/cung'))[1].length, 12);
   assert.strictEqual((await get('/api/cung/bo-cap'))[1].ten, 'Bọ Cạp');
   assert.strictEqual((await get('/api/cung/khong-co'))[0], 404);
@@ -119,12 +161,27 @@ test('API', async () => {
   assert.strictEqual((await get('/api/tu-vi/bo-cap?ky=gio'))[0], 400);
   assert.strictEqual((await get('/api/tuong-hop?a=bach-duong&b=thien-binh'))[1].diem.tong, LG.tuongHop(0, 6).diem.tong);
   assert.strictEqual((await get('/api/tuong-hop?a=bach-duong'))[0], 400);
-  const post = body => fetch(base + '/api/ban-do-sao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const post = body => request(base + '/api/ban-do-sao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const bd = await (await post({ ngay: '1990-04-10', gio: '10:30', tz: 'Asia/Bangkok', viDo: 21.028, kinhDo: 105.854 })).json();
   assert.strictEqual(bd.cungMoc.cung, 'cu-giai');
   for (const body of [{ ngay: '1990-04-10', tz: 'Sao/Hoa' }, { ngay: '1990-04-10', gio: '25:00' }, { ngay: '1990-04-10', viDo: 95, kinhDo: 10 }]) assert.strictEqual((await post(body)).status, 400, JSON.stringify(body));
   assert.strictEqual((await get('/api/dia-diem'))[1].VIET_NAM.length > 60, true);
-  for (const p of ['/', '/cung.html', '/tu-vi.html', '/tuong-hop.html', '/ban-do-sao.html', '/hop-doi.html', '/js/trang-hop-doi.js', '/js/vendor/astronomy.browser.min.js']) assert.strictEqual((await fetch(base + p)).status, 200, p);
+  for (const p of ['/', '/cung.html', '/tu-vi.html', '/tuong-hop.html', '/ban-do-sao.html', '/hop-doi.html', '/js/trang-hop-doi.js', '/js/vendor/astronomy.browser.min.js']) assert.strictEqual((await request(base + p)).status, 200, p);
+});
+
+test('API DST trả 400 có nghĩa, giờ lặp trả offset của lần đầu và cho phép tính lại', async () => {
+  const post = (path, body) => request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const gap = { ngay: '2024-03-10', gio: '02:30', tz: 'America/New_York', viDo: 40.713, kinhDo: -74.006 };
+  for (const [path, body] of [['/api/ban-do-sao', gap], ['/api/hop-doi', { a: gap, b: { ngay: '2000-01-01' } }]]) {
+    const r = await post(path, body);
+    assert.strictEqual(r.status, 400); assert.match((await r.json()).error, /02:30.*không tồn tại.*America\/New_York/);
+  }
+  assert.strictEqual((await request(base + '/api/xac-dinh?ngay=2024-03-10&gio=02:30&tz=America%2FNew_York')).status, 400);
+  const fold = await post('/api/ban-do-sao', { ...gap, ngay: '2024-11-03', gio: '01:30' });
+  assert.strictEqual(fold.status, 200);
+  assert.deepStrictEqual((await fold.json()).thoiDiem, { utc: '2024-11-03T05:30:00.000Z', lech: 'UTC-4' });
+  assert.strictEqual((await post('/api/ban-do-sao', { ...gap, gio: '03:30' })).status, 200);
+  assert.strictEqual((await post('/api/ban-do-sao', { ngay: '2018-11-04', tz: 'America/Sao_Paulo' })).status, 200);
 });
 
 test('bản đồ sao: 12 nhà, nguyên tố và tính chất trội, luận giải 5 phần', () => {
@@ -148,7 +205,7 @@ test('hợp đôi bản đồ sao và lời khuyên tử vi ngày', async () => 
   const k = LG.hopDoi(a, LG.banDoSao({ y: 1992, m: 3, d: 2, coGio: false }));
   assert.ok(!k.gocChieu.some(g => g.b === 'matTrang' || g.b === 'cungMoc') && k.ghiChu);
   assert.ok(LG.tuViNgay(5, 2026, 11, 10).loiKhuyen.length > 40);
-  const post = body => fetch(base + '/api/hop-doi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const post = body => request(base + '/api/hop-doi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const x = { ngay: '1990-08-15', gio: '10:30', tz: 'Asia/Bangkok', viDo: 21.03, kinhDo: 105.85 };
   assert.strictEqual((await (await post({ a: x, b: { ngay: '1992-03-02' } })).json()).nguyenTo.length, 4);
   assert.strictEqual((await post({ a: x })).status, 400);

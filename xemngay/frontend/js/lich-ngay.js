@@ -106,7 +106,7 @@
     // Tháng theo tiết khí (Dần bắt đầu từ Lập xuân, 315°), xét lúc hết ngày nên ngày giao tiết đã thuộc tháng mới
     const L = TuVi.kinhDoMatTroi(jd + 1, tz), L0 = TuVi.kinhDoMatTroi(jd, tz);
     const chiThangTiet = (Math.floor(((L - 315 + 360) % 360) / 30) + 2) % 12 + 1;
-    const truc = TRUC[(n.chiNgay - chiThangTiet + 12) % 12], tu = TU[(jd - TU_GOC) % 28];
+    const truc = TRUC[(n.chiNgay - chiThangTiet + 12) % 12], tu = TU[((jd - TU_GOC) % 28 + 28) % 28];
     const tiet = Math.floor(L / 15) % 24, batDauTiet = Math.floor(L0 / 15) % 24 !== tiet;
     const ky = [];
     if (TAM_NUONG.includes(ad)) ky.push({ ten: 'Tam nương', loi: 'kỵ cưới hỏi, khai trương, xuất hành, khởi công', diem: -2 });

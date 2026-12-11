@@ -52,12 +52,13 @@
     const d = new Date(0); d.setUTCFullYear(y, Number(p.month) - 1, Number(p.day)); d.setUTCHours(Number(p.hour) % 24, Number(p.minute), Number(p.second), 0);
     return Math.round((d.getTime() - Math.floor(utcMs / 1000) * 1000) / 60000);
   }
-  /** Giờ địa phương (năm, tháng 1–12, ngày, giờ, phút) ở múi giờ tz → Date (UTC) */
+  /** Giờ địa phương → Date (UTC): từ chối giờ không tồn tại; giờ lặp chọn thời điểm sớm nhất. */
   function sangUTC(y, m, d, h, mi, tz) {
     const gia = new Date(0); gia.setUTCFullYear(y, m - 1, d); gia.setUTCHours(h, mi, 0, 0);
-    let t = gia.getTime() - doLech(tz, gia.getTime()) * 60000;
-    t = gia.getTime() - doLech(tz, t) * 60000; // lượt hai cho đúng quanh lúc đổi giờ mùa hè
-    return new Date(t);
+    const moc = gia.getTime(), lech = new Set([-864e5, 0, 864e5].map(k => doLech(tz, moc + k)));
+    const hopLe = [...lech].map(k => moc - k * 60000).filter(t => t + doLech(tz, t) * 60000 === moc);
+    if (!hopLe.length) throw Object.assign(new RangeError(`Giờ ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')} ngày ${d}/${m}/${y} không tồn tại trong múi giờ ${tz} do chuyển giờ mùa hè hoặc đổi múi giờ.`), { code: 'GIO_KHONG_TON_TAI' });
+    return new Date(Math.min(...hopLe));
   }
   /** Ngày dương lịch (y, m, d) của thời điểm t theo múi giờ tz */
   function ngayTai(t, tz) {
@@ -95,7 +96,14 @@
       }
     }
     if (dot) out.push(Object.assign(dot, { ketThuc: null }));
-    return out.filter(x => (!x.ketThuc || +x.ketThuc >= +t0) && (!x.batDau || +x.batDau < +t1) && x.batDau);
+    return out.filter(x => (!x.ketThuc || +x.ketThuc > +t0) && (!x.batDau || +x.batDau < +t1)).map(dot => {
+      if (!dot.batDau) {
+        let lo = +t0 - lui;
+        do { lo -= buoc; } while (tocDo(ma, new Date(lo)) < 0);
+        dot.batDau = lamMin(lo, lo + buoc, false);
+      }
+      return dot;
+    });
   }
   /** Trăng non (pha 0) và trăng tròn (pha 180) trong [t0, t1) */
   function timTuanTrang(t0, t1) {

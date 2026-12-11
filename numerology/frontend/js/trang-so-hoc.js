@@ -82,7 +82,7 @@
       <div class="hai-cot" style="margin-top: 14px"><div class="o-nho"><h3>Tháng cá nhân (tháng ${t.thang}): số ${t.so}, ${t.ten}</h3><p>${t.moTa}</p></div><div class="o-nho"><h3>Ngày cá nhân hôm nay: số ${g.so}, ${g.ten}</h3><p>${g.moTa}</p></div></div>
       <h3 class="muted" style="margin: 16px 0 8px">Chu kỳ 9 năm của bạn</h3><div class="chu-ky">${r.chuKy9.map((x, i) => `<div class="${i ? '' : 'nay'}"><b>${x.so}</b>${x.nam}<br>${x.ten}</div>`).join('')}</div>`;
   }
-  $('truong-phai').addEventListener('change', () => { if (dangXem) veNam(SoHoc.tinh(dangXem.ns, HOM_NAY, dangXem.ten, $('truong-phai').value, $('phai').value)); });
+  $('truong-phai').addEventListener('change', () => { if (dangXem) ve(dangXem.ns, dangXem.ten); });
   $('phai').addEventListener('change', () => { if (dangXem) ve(dangXem.ns, dangXem.ten); });
 
   $('form').addEventListener('submit', e => {

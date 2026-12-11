@@ -37,7 +37,7 @@ function docTz(tz) {
 }
 const cungSo = id => { const c = HD.CUNG.find(x => x.id === id); if (!c) throw new Loi(`Không có cung "${id}". Dùng một trong: ${HD.CUNG.map(x => x.id).join(', ')}.`); return c.so; };
 const homNay = () => { const x = TV.ngayTai(new Date(), LG.VN); return { y: x.y, m: x.m, d: x.d }; };
-const boc = fn => (req, res) => { try { res.json(fn(req)); } catch (e) { if (e instanceof Loi) res.status(400).json({ error: e.message }); else throw e; } };
+const boc = fn => (req, res) => { try { res.json(fn(req)); } catch (e) { if (e instanceof Loi || e.code === 'GIO_KHONG_TON_TAI') res.status(400).json({ error: e.message }); else throw e; } };
 
 // ---------- API ----------
 app.get('/api/health', (req, res) => res.json({ ok: true }));

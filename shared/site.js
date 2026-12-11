@@ -19,7 +19,7 @@
     // Chuột rê vào đã mở thì cú bấm ngay sau đó giữ menu mở, không đóng lại
     b.addEventListener('click', () => { const mo = b.getAttribute('aria-expanded') !== 'true' || Date.now() - moLuc < 600; if (!drawer()) dongNhom(b); b.setAttribute('aria-expanded', String(mo)); moLuc = 0; });
     li.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || drawer()) return; clearTimeout(hen); dongNhom(b); if (b.getAttribute('aria-expanded') !== 'true') moLuc = Date.now(); b.setAttribute('aria-expanded', 'true'); });
-    li.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse' || drawer()) return; hen = setTimeout(() => b.setAttribute('aria-expanded', 'false'), 180); });
+    li.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse' || drawer()) return; hen = setTimeout(() => { if (!li.contains(document.activeElement)) b.setAttribute('aria-expanded', 'false'); }, 180); });
     li.addEventListener('focusout', e => { if (!drawer() && !li.contains(e.relatedTarget)) b.setAttribute('aria-expanded', 'false'); });
   });
 
@@ -32,15 +32,30 @@
   moTim.addEventListener('click', e => { e.preventDefault(); tim(oTim.hidden); });
 
   // Drawer trên điện thoại
-  let truocDo = null;
+  let nen = [], cuonTruoc = '';
+  const vaiTroTruoc = menu.getAttribute('role'), modalTruoc = menu.getAttribute('aria-modal'), lopNen = site.querySelector('.menu-dong');
   function drawerMo(mo) {
+    if (mo === site.hasAttribute('data-mo')) return;
     site.toggleAttribute('data-mo', mo); moMenu.setAttribute('aria-expanded', String(mo));
-    document.documentElement.style.overflow = mo ? 'hidden' : '';
     if (mo) {
-      truocDo = document.activeElement; tim(false);
+      cuonTruoc = document.documentElement.style.overflow; tim(false);
+      menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-modal', 'true');
+      for (let nhanh = menu; nhanh !== document.body; nhanh = nhanh.parentElement) {
+        for (const el of nhanh.parentElement.children) if (el !== nhanh && el !== lopNen) { nen.push([el, el.inert]); el.inert = true; }
+      }
+      document.documentElement.style.overflow = 'hidden';
       const dangO = site.querySelector('.menu-muc.dang-o > button'); if (dangO) dangO.setAttribute('aria-expanded', 'true');
       site.querySelector('.dong-menu').focus();
-    } else if (truocDo) truocDo.focus();
+    } else {
+      for (const [el, inert] of nen) el.inert = inert;
+      nen = []; document.documentElement.style.overflow = cuonTruoc;
+      for (const [ten, value] of [['role', vaiTroTruoc], ['aria-modal', modalTruoc]]) {
+        if (value === null) menu.removeAttribute(ten); else menu.setAttribute(ten, value);
+      }
+      requestAnimationFrame(() => {
+        if (!site.hasAttribute('data-mo')) (moMenu.getClientRects().length ? moMenu : site.querySelector('.brand')).focus();
+      });
+    }
   }
   moMenu.addEventListener('click', () => drawerMo(true));
   site.querySelector('.dong-menu').addEventListener('click', () => drawerMo(false));

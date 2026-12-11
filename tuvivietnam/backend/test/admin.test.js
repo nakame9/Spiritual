@@ -86,6 +86,13 @@ test('luận giải: sửa một đoạn thì lá số dùng ngay, chữ đượ
 test('người dùng: biên tập viên không quản lý người dùng; không tự khóa, không xóa admin cuối; khóa thì mất phiên', async () => {
   const ad = trinhDuyet();
   const me = (await ad('POST', '/api/admin/dang-nhap', { tenDangNhap: 'quantri', matKhau: 'mat-khau-dai-123' })).body;
+  for (const khoa of ['false', 1, {}, null]) {
+    assert.strictEqual((await ad('PUT', `/api/admin/nguoi-dung/${me.id}`, { khoa, tenHienThi: 'Không được lưu' })).status, 400);
+    const toi = await ad('GET', '/api/admin/toi');
+    assert.strictEqual(toi.status, 200); assert.strictEqual(toi.body.khoa, false);
+    assert.strictEqual(toi.body.tenHienThi, me.tenHienThi);
+  }
+  assert.strictEqual((await ad('PUT', `/api/admin/nguoi-dung/${me.id}`, { khoa: false })).status, 200);
   assert.strictEqual((await ad('POST', '/api/admin/nguoi-dung', { tenDangNhap: 'bt', tenHienThi: 'X', vaiTro: 'bientap', matKhau: '12345678' })).status, 400); // tên quá ngắn
   assert.strictEqual((await ad('POST', '/api/admin/nguoi-dung', { tenDangNhap: 'bientap1', tenHienThi: 'Biên tập 1', vaiTro: 'bientap', matKhau: 'ngan' })).status, 400); // mật khẩu ngắn
   const bt = (await ad('POST', '/api/admin/nguoi-dung', { tenDangNhap: 'bientap1', tenHienThi: 'Biên tập 1', vaiTro: 'bientap', matKhau: 'bien-tap-123' })).body;
@@ -103,6 +110,8 @@ test('người dùng: biên tập viên không quản lý người dùng; không
   assert.strictEqual((await ad('PUT', `/api/admin/nguoi-dung/${bt.id}`, { khoa: true })).status, 200);
   assert.strictEqual((await b('GET', '/api/admin/bai-viet')).status, 401); // phiên của người bị khóa mất hiệu lực
   assert.strictEqual((await b('POST', '/api/admin/dang-nhap', { tenDangNhap: 'bientap1', matKhau: 'bien-tap-123' })).status, 403);
+  assert.strictEqual((await ad('PUT', `/api/admin/nguoi-dung/${bt.id}`, { khoa: false })).status, 200);
+  assert.strictEqual((await b('POST', '/api/admin/dang-nhap', { tenDangNhap: 'bientap1', matKhau: 'bien-tap-123' })).status, 200);
   assert.strictEqual((await ad('DELETE', `/api/admin/nguoi-dung/${bt.id}`)).status, 200);
   assert.strictEqual((await ad('GET', '/api/admin/nguoi-dung')).body.length, 1);
 });

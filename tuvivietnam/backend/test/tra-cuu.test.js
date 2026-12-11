@@ -9,6 +9,39 @@ const G = require('../../frontend/js/giai-mong.js');
 const T = require('../../frontend/js/tro-ly.js');
 const TuVi = require('../../frontend/js/tuvi.js');
 const app = require('../server.js');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { createRequire } = require('module');
+
+function limiter(gioiHan) {
+  const file = path.join(__dirname, '../server.js'), req = createRequire(file);
+  let now = 0;
+  const quanTri = () => req('express').Router(); quanTri.taoAdminDauTien = () => false;
+  const ctx = vm.createContext({ module: { exports: {} }, __dirname: path.dirname(file), console,
+    process: { env: gioiHan === undefined ? {} : { TRO_LY_GIOI_HAN: gioiHan } },
+    Date: class extends Date { static now() { return now; } },
+    require: n => n === './lib/kho' ? { moKho: () => ({ data: { luanGiai: {} } }) }
+      : n === './quan-tri' ? quanTri : n === '../frontend/js/luangiai.js' ? { apDung() {} } : req(n),
+  });
+  vm.runInContext(fs.readFileSync(file, 'utf8') + '\nglobalThis.kiem = { quaGioiHan, luotHoi };', ctx);
+  return { ...ctx.kiem, datGio: t => { now = t; } };
+}
+
+test('AI limiter chỉ giữ lượt được nhận, mở lại đúng hạn và tách mỗi IP', () => {
+  const l = limiter('8');
+  for (let i = 0; i < 8; i++) assert.strictEqual(l.quaGioiHan('mot'), false);
+  for (let i = 8; i < 1000; i++) assert.strictEqual(l.quaGioiHan('mot'), true);
+  assert.strictEqual(l.luotHoi.get('mot').length, 8);
+  assert.strictEqual(l.quaGioiHan('hai'), false);
+  l.datGio(10 * 60 * 1000 - 1); assert.strictEqual(l.quaGioiHan('mot'), true);
+  l.datGio(10 * 60 * 1000); assert.strictEqual(l.quaGioiHan('mot'), false);
+  assert.strictEqual(l.luotHoi.get('mot').length, 1);
+});
+
+test('AI limiter mặc định 20 lượt và từ chối cấu hình không phải số nguyên dương an toàn', () => {
+  const l = limiter();
+  for (let i = 0; i < 20; i++) assert.strictEqual(l.quaGioiHan('mot'), false);
+  assert.strictEqual(l.quaGioiHan('mot'), true);
+  for (const v of ['', '0', '-1', '1.5', 'abc', 'Infinity', '9007199254740992']) assert.throws(() => limiter(v), /TRO_LY_GIOI_HAN/, v);
+});
 
 test('cung phi theo năm sinh và giới tính khớp bảng tra phổ biến', () => {
   const bang = [[1990, 'nam', 'Khảm'], [1990, 'nu', 'Cấn'], [2000, 'nam', 'Ly'], [2000, 'nu', 'Càn'], [1984, 'nam', 'Đoài'], [1984, 'nu', 'Cấn'],

@@ -62,8 +62,8 @@
 
   // Lưu ngày sinh dùng chung với trang lá số; trả về ngày dương lịch dạng YYYY-MM-DD
   function luu(v) {
-    try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, saved || {}, v, { xem: HOM_NAY.y }))); } catch (e) { /* bỏ qua */ }
     const d = TuVi.lapLaSo({ ngay: v.ngay, thang: v.thang, nam: v.namSinh, amLich: v.am, nhuan: v.nhuan, gio: v.gio, namGioi: v.nam }).duong;
+    try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, saved || {}, v, { xem: HOM_NAY.y }))); } catch (e) { /* bỏ qua */ }
     return `${d.nam}-${String(d.thang).padStart(2, '0')}-${String(d.ngay).padStart(2, '0')}`;
   }
 
@@ -74,6 +74,7 @@
       kq = TongHop.duDoan({ ngay: v.ngay, thang: v.thang, nam: v.namSinh, amLich: v.am, nhuan: v.nhuan, gio: v.gio, namGioi: v.nam,
         noi: Object.assign(noiCua(v.noi), { tz: v.tz }) }, HOM_NAY);
     } catch (e) {
+      kq = null; $('kq').hidden = true;
       $('q-err').textContent = e.message; $('q-err').hidden = false; return;
     }
     $('q-err').hidden = true;
@@ -98,11 +99,14 @@
     const b = e.target.closest('button[data-di]'); if (!b) return;
     let v, iso;
     try { v = read(); iso = luu(v); } catch (er) { $('q-err').textContent = er.message; $('q-err').hidden = false; return; }
-    const gio = `${String(((v.gio - 1) * 2) % 24).padStart(2, '0')}:00`; // giữa canh giờ
+    const gio = `${String(((v.gio - 1) * 2) % 24).padStart(2, '0')}:00`; // ponytail: lấy giữa canh giờ; người dùng chỉnh giờ/phút trên bản đồ sao.
     location.href = { 'la-so': 'la-so.html', 'so-hoc': `../../numerology/frontend/index.html#ngay=${iso}`,
-      'ban-do': `../../zodiac/frontend/ban-do-sao.html#ngay=${iso}&gio=${gio}&noi=${v.noi}&tz=${encodeURIComponent(v.tz)}` }[b.dataset.di];
+      'ban-do': `../../zodiac/frontend/ban-do-sao.html#ngay=${iso}&gio=${gio}&noi=${v.noi}&tz=${encodeURIComponent(v.tz)}&gio-uoc=1` }[b.dataset.di];
   });
-  $('q-form').addEventListener('change', e => { if (e.target.name === 'q-lich') syncNhuan(); });
+  $('q-form').addEventListener('change', e => {
+    if (e.target.name === 'q-lich') syncNhuan();
+    kq = null; $('kq').hidden = true; $('q-err').hidden = true;
+  });
   $('ky-tab').addEventListener('click', e => { const b = e.target.closest('button'); if (b && kq) { ky = b.dataset.ky; veKy(); } });
 
   // Ô "Hôm nay": lịch vạn niên (cùng cách tính với trang Xem ngày) và vận trình hôm nay nếu đã có ngày sinh lưu trên máy

@@ -4,7 +4,7 @@
  * Cung đánh số 1..12 = Tý..Hợi. */
 (function (root) {
   'use strict';
-  const INT = Math.trunc, PI = Math.PI, dr = PI / 180;
+  const INT = Math.floor, PI = Math.PI, dr = PI / 180;
 
   // ---------- Lịch âm (Hồ Ngọc Đức) ----------
   function jdFromDate(dd, mm, yy) {
