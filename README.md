@@ -46,9 +46,10 @@ Spiritual/
 ├── README.md               Tài liệu này
 ├── package.json            Lệnh chung: cai-dat, test, menu, start
 ├── index.html, la-so.html, bai-viet.html   Chuyển hướng vào tuvivietnam/frontend (giữ link cũ)
-├── design.md               Hệ giao diện đã khóa (Solstice): màu, chữ, nút, quy tắc. Trang mới đọc file này trước
+├── design.md               Hệ giao diện hiện hành (Oriental Modern), thống nhất với PRODUCT.md và CSS
+├── docs/design-solstice-history.md   Thiết kế Solstice cũ, chỉ giữ để tham khảo
 ├── shared/site.css         Hệ giao diện dùng chung: khung trang, menu, chân trang, nút, ô nhập, sáng/tối. Một bản cho cả site
-├── shared/tokens.css, base.css, fonts.css, fonts/   Token màu và khoảng cách, quy tắc nền, phông tự lưu (Yeseva One, Archivo, Archivo Narrow)
+├── shared/tokens.css, base.css, fonts.css, fonts/   Token màu và khoảng cách, quy tắc nền, phông tự lưu (Cormorant Garamond, Be Vietnam Pro)
 ├── scripts/menu.js         Menu chính khai báo một chỗ, ghi vào mọi trang và kiểm tra lệch
 ├── tuvivietnam/            Tử vi + trang chủ          (frontend, backend, README)
 ├── xemngay/                Xem ngày tốt xấu           (frontend, backend, README)
@@ -95,7 +96,11 @@ Trang chủ nạp lõi của phần khác qua đường dẫn tương đối, v�
 
 Mọi máy chủ đều có `GET /api/health`. API công khai cho phép CORS. Dữ liệu sai trả mã 400 kèm lỗi tiếng Việt. Chi tiết từng API nằm trong README của từng phần.
 
-## Lệnh thường dùng (ở gốc kho, Node.js 18+)
+## Lệnh thường dùng (ở gốc kho)
+
+Dùng Node.js 24 hoặc 26. CI kiểm tra cả hai phiên bản trên Windows và Linux bằng các lockfile hiện có. Trường engines trong các package vẫn ghi mức tối thiểu kỹ thuật; không dùng phiên bản Node đã hết hỗ trợ để chạy production.
+
+Một workflow trong .github/workflows/test.yml chạy npm test cho mỗi push và pull request. Kho không có bước build riêng. File văn bản dùng LF theo .gitattributes; chỉ có design.md là tài liệu thiết kế hiện hành, tránh tên trùng chữ hoa/thường trên Windows.
 
 ```bash
 npm run cai-dat     # cài thư viện cho cả 5 backend

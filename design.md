@@ -1,39 +1,41 @@
-# Design: Lá Số Tử Vi
+# Design: Lá Số Tử Vi, "Oriental Modern"
 
-Hệ giao diện đã khóa. Mọi trang mới đọc file này trước và dùng chung hệ này. Muốn đổi thì đổi ở đây có chủ đích; file này là luật.
+Huyền học phương Đông hiện đại: huyền bí nhưng không tối. Nền giấy ngà sáng chiếm ưu thế, chữ màu mực, đỏ đô cho hành động, vàng champagne cho đường chỉ và hoa văn mảnh.
 
-## System
-- Genre: editorial
-- Shape of the first page: Map / Diagram (trang chủ); các trang công cụ là app screen giữ bố cục riêng
-- Theme: Solstice (Hallmark), light long-light, dark mode dùng ánh "dusk"
-- Axes: light/high-contrast-serif/warm · posture: restrained
+## Nguồn
+- `shared/tokens.css`: màu, cỡ chữ, khoảng cách, bo góc, đổ bóng, thời lượng chuyển động.
+- `shared/site.css`: header, menu, chân trang, nút, ô nhập, panel, tab, toast, modal, trạng thái; bí danh biến cũ (`--paper`, `--ink`, `--tu`…) cho css từng phần; chế độ tối.
+- `shared/base.css`: reset, cuộn, chữ cơ bản. `shared/fonts.css`: Cormorant Garamond 500–700, Be Vietnam Pro 400–600 (tự lưu trữ, có tập tiếng Việt).
+- Header và chân trang sinh từ `shared/dieu-huong.js` bằng `node scripts/menu.js`; hành vi ở `shared/site.js`.
 
-## Tokens
-`shared/tokens.css` là nguồn gốc. Vai trò chính:
-```css
-:root {
-  --color-paper: oklch(94% 0.03 80);  --color-paper-2: oklch(97% 0.02 85);  --color-paper-3: oklch(89% 0.05 80);
-  --color-ink: oklch(27% 0.05 50);  --color-ink-2: oklch(36% 0.05 50);  --color-muted: oklch(48% 0.06 55);  --color-rule: oklch(84% 0.06 78);
-  --color-accent: oklch(54% 0.20 24);  --color-accent-ink: oklch(97% 0.02 85);  --color-focus: oklch(54% 0.20 24);  --color-gold: oklch(74% 0.14 75);
-  --font-display: "Yeseva One";  --font-body: "Archivo";  --font-outlier: "Archivo Narrow";  --font-symbol: (chỉ cho ký hiệu 12 cung)
-  --radius-card: 0;  --radius-pill: 999px;  --rule-hair: 1px;  --rule-bar: 2px;  --shadow-card: 10px 10px 0 var(--color-paper-3);
-}
-```
-Thang khoảng cách, cỡ chữ, easing, thời lượng nằm trong `tokens.css`. Màu dark mode, dải mực (`--band-*`), ánh hero (`--color-glow`) và màu ngũ hành (`--kim --moc --thuy --hoa --tho`) nằm trong khối `:root` của `shared/site.css`. Tên cũ (`--paper --ink --tu --line --soft --hl --f-display --f-ui`) là bí danh cho css từng phần.
+## Màu
+| Vai trò | Giá trị |
+|---|---|
+| Nền trang / giấy / be | #F6F1E8 / #FBF8F2 / #EAE1D3 |
+| Chữ / chữ phụ | #29251F / #6B6458 (đạt AA trên nền ngà) |
+| Hành động (nút chính, mục đang chọn, `--tu`) | đỏ đô #783B3B, hover #5F2C2C |
+| Viền nhấn, hoa văn | vàng #B69A65, vàng nhạt #D8C7A3, vàng đậm cho chữ #9C8152 |
+| Tốt / phụ | xanh rêu #566B59; xanh mực #263746 (ô "Hôm nay", mặt sau lá Tarot) |
+| Ngũ hành (dữ liệu) | Kim #6E6A5E, Mộc #4E6B52, Thủy #2F4A63, Hỏa #8E3E36, Thổ #8A6328 |
 
-## Controls
-- Primary: viên thuốc đỏ son (`button.go`, `a.btn.primary`), Archivo Narrow 600, cao 48px, một nút chính mỗi màn hình
-- Secondary: chữ mực trên gạch chân 2px, không khung (`.btn2`, `a.btn`), cao tối thiểu 44px
-- Ô nhập: vuông, nền paper-2, viền 1px muted, cao 48px; nhãn Archivo Narrow viết thường, không giãn chữ
-- Bề mặt: tấm (`.panel`) viền mảnh; tấm nổi (biểu mẫu chính) viền mực 2px, chỉ vàng lồng trong, bóng giấy cứng
+## Chữ
+- Tiêu đề: Cormorant Garamond 600, số kiểu lining (`font-variant-numeric: lining-nums` trên body).
+- Nội dung: Be Vietnam Pro 400/500/600; số liệu dùng `tabular-nums`.
+- Mỗi `h1` có đường hoa văn vàng phía trên (`h1::before`, dùng `--hoa-van`).
 
-## Rules
-- Không dòng chữ nhỏ viết hoa giãn trên tiêu đề (eyebrow), không chuỗi nối bằng dấu "·" trong nội dung, không mũi tên dính vào chữ liên kết
-- Ảnh: ảnh của bạn hoặc ảnh thư viện Wikimedia Commons, ghi công ở chân trang (`data-credits`), xử lý ấm sepia nhẹ
-- Ảnh chụp công cụ thật nằm ở `tuvivietnam/frontend/img/cong-cu/`
+## Hình khối
+- Bo góc: card 6px, nhỏ 4px. Đổ bóng mềm, chỉ cho biểu mẫu chính và lớp nổi.
+- Biểu mẫu chính (`.well`, `form.panel`, `.hero > form`, `.quick`): giấy sáng, viền mảnh, hai góc chỉ vàng.
+- Không viền dày một bên; khối nhấn dùng nền be hoặc viền vàng 1px.
+- Chân trang nền be, đường vàng và hình thoi hoa văn ở mép trên.
 
-## Motion
-- Character: calm. Chỉ đổi màu, gạch chân và dịch chuyển nhỏ; hiệu ứng xáo bài Tarot giữ theo yêu cầu. Khi giảm chuyển động, mọi thứ dừng ngay.
+## Chuyển động
+- 120/220/480ms, ease-out. Vòng 12 địa chi ở trang chủ xoay 240 giây/vòng, tắt khi `prefers-reduced-motion`.
 
-## Exports
-`shared/tokens.css`, `shared/base.css`, `shared/fonts.css` (phông tự lưu trong `shared/fonts/`, SIL OFL 1.1).
+## Trang chủ
+Hero (tiêu đề, hai nút, vòng 12 địa chi và Bát quái vẽ nét) → Lập lá số nhanh → kết quả ba hệ → sáu công cụ → Hôm nay, bài viết mới, hướng dẫn → Cách chúng tôi tính → chân trang.
+
+## Hình minh họa
+- `shared/minh-hoa/*.svg` (480×270, 16:9): tranh nét vàng trên nền be, quầng sáng tròn, sao bốn cánh; điểm nhấn đỏ đô, xanh mực, màu ngũ hành.
+- Mỗi chức năng một hình: la-so (bàn 12 cung, Bắc Đẩu), con-giap (vòng 12 chi, mèo tuổi Mão), xem-ngay (tờ lịch, tuần trăng), chiem-tinh (quả cầu thiên văn), hop-doi (hai vòng mặt trời, mặt trăng), than-so (tam giác mười chấm, biểu đồ 3×3), tarot (ba lá xòe), ngu-hanh, hop-tuoi (nhẫn và chỉ hồng), la-ban (la bàn Bát quái), giai-mong, tro-ly, sach.
+- Dùng: thẻ công cụ và dải "Tra cứu nhanh" ở trang chủ, thẻ trang Tra cứu, đầu trang công cụ (`.dau-cong-cu`, hoặc `.anh-hero` dưới đoạn dẫn khi đầu trang có biểu mẫu). Lớp chung: `.minh-hoa`.
