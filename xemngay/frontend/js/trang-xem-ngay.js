@@ -9,11 +9,17 @@
   $('tz').innerHTML = XemNgay.MUI_GIO.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   $('chon-thang').innerHTML = [...Array(12).keys()].map(i => `<option value="${i + 1}">Tháng ${i + 1}</option>`).join('');
 
+  function docNgay(v) {
+    const mo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!mo) return null;
+    const [y, m, d] = mo.slice(1).map(Number);
+    return y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d ? { y, m, d } : null;
+  }
   function docForm() {
-    const v = $('ngay').value, n = $('nam').value.trim(), mo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-    if (!mo || Number(mo[1]) < 1900 || Number(mo[1]) > 2100) return 'Hãy chọn một ngày từ năm 1900 đến 2100.';
+    const v = docNgay($('ngay').value), n = $('nam').value.trim();
+    if (!v) return 'Hãy chọn một ngày hợp lệ từ năm 1900 đến 2100.';
     if (n && (!/^\d{4}$/.test(n) || Number(n) < 1900 || Number(n) > 2100)) return 'Năm sinh cần là số có 4 chữ số, từ 1900 đến 2100.';
-    return { y: Number(mo[1]), m: Number(mo[2]), d: Number(mo[3]), nam: n ? Number(n) : null };
+    return { ...v, nam: n ? Number(n) : null };
   }
 
   const VIEC_LOP = { 'Nên làm': 'Tot', 'Cân nhắc': 'Binh', 'Không nên': 'Xau' };
@@ -82,6 +88,7 @@
   }
 
   function xem(y, m, d, cuon) {
+    $('loi').hidden = true; $('loi').textContent = '';
     chon = { y, m, d }; thang = { y, m };
     $('ngay').value = iso(y, m, d);
     history.replaceState(null, '', `#ngay=${iso(y, m, d)}${namSinh ? `&nam=${namSinh}` : ''}${tz !== 7 ? `&tz=${tz}` : ''}`);
@@ -106,11 +113,14 @@
   $('chon-nam').addEventListener('change', nhayThang);
 
   // Mở với #ngay=YYYY-MM-DD&nam=1990
-  const q = new URLSearchParams(location.hash.slice(1)), mo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get('ngay') || ''), n = Number(q.get('nam'));
+  const q = new URLSearchParams(location.hash.slice(1)), ngayQ = docNgay(q.get('ngay') || ''), n = Number(q.get('nam'));
   if (Number.isInteger(n) && n >= 1900 && n <= 2100) { namSinh = n; $('nam').value = n; }
   const tzQ = Number(q.get('tz'));
   if (q.has('tz') && XemNgay.MUI_GIO.some(x => x[0] === tzQ)) tz = tzQ;
   $('tz').value = tz;
-  if (mo && Number(mo[1]) >= 1900 && Number(mo[1]) <= 2100 && new Date(Date.UTC(+mo[1], +mo[2] - 1, +mo[3])).getUTCDate() === +mo[3]) xem(+mo[1], +mo[2], +mo[3], false);
-  else xem(ty, tm, td, false);
+  if (ngayQ) xem(ngayQ.y, ngayQ.m, ngayQ.d, false);
+  else {
+    xem(ty, tm, td, false);
+    if (q.has('ngay')) { $('loi').textContent = 'Ngày trong liên kết không hợp lệ. Đang hiển thị lịch hôm nay.'; $('loi').hidden = false; }
+  }
 })();

@@ -18,12 +18,14 @@
     const khong = $(p + 'khong-gio').checked, n = docNgay(p, !khong);
     if (typeof n === 'string') return `${ten}: ${n}`;
     const v = $(p + 'noi').value, [noi, viDo, kinhDo, tz] = (v[0] === 'v' ? VIET_NAM : THE_GIOI)[Number(v.slice(3))];
-    return { n, noi, khong, bd: ChiemTinh.banDoSao({ ...n, coGio: !khong, tz, viDo, kinhDo }) };
+    try { return { n, noi, khong, bd: ChiemTinh.banDoSao({ ...n, coGio: !khong, tz, viDo, kinhDo }) }; }
+    catch (e) { return `${ten}: ${e.message}`; }
   }
-  const tomTat = (x, ten) => `${ten}: ${hai(x.n.d)}/${hai(x.n.m)}/${x.n.y}${x.khong ? ' (không rõ giờ)' : ` lúc ${hai(x.n.h)}:${hai(x.n.mi)}`} tại ${x.noi}; Mặt Trời ${x.bd.bigThree.matTroi.tenCung}, Mặt Trăng ${x.bd.bigThree.matTrang.tenCung}${x.bd.cungMoc ? `, cung Mọc ${x.bd.cungMoc.tenCung}` : ''}`;
+  const tomTat = (x, ten) => `${ten}: ${hai(x.n.d)}/${hai(x.n.m)}/${x.n.y}${x.khong ? ' (không rõ giờ)' : ` lúc ${hai(x.n.h)}:${hai(x.n.mi)}`} tại ${x.noi}${x.khong ? '' : ` (${x.bd.thoiDiem.lech})`}; Mặt Trời ${x.bd.bigThree.matTroi.tenCung}, Mặt Trăng ${x.bd.bigThree.matTrang.tenCung}${x.bd.cungMoc ? `, cung Mọc ${x.bd.cungMoc.tenCung}` : ''}`;
 
   $('form').addEventListener('submit', e => {
     e.preventDefault();
+    $('kq').hidden = true;
     const A = lap('a-', 'Người A'), B = lap('b-', 'Người B'), loi = typeof A === 'string' ? A : typeof B === 'string' ? B : '';
     $('loi').hidden = !loi; $('loi').textContent = loi;
     if (loi) return;

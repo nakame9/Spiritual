@@ -12,7 +12,7 @@
     if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) throw new Error(`Ngày ${d}/${m}/${y} không có trên lịch.`);
     return { d, m, y };
   }
-  const dienNgay = (p, n) => { if (n) ['d', 'm', 'y'].forEach(k => { if ($(p + k)) $(p + k).value = n[k]; }); };
+  const dienNgay = (p, n) => { if (n) ['d', 'm', 'y'].forEach(k => { if ($(p + k)) $(p + k).value = n[k] ?? ''; }); };
   const KEY = 'tra-cuu-ho-so';
   const hoSo = {
     doc() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } },

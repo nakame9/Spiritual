@@ -12,6 +12,21 @@
   const hai = n => String(n).padStart(2, '0');
   const ngayVN = t => { const x = TV.ngayTai(t, VN); return { ...x, chu: `${hai(x.d)}/${hai(x.m)}/${x.y}`, gio: `${hai(x.h)}:${hai(x.mi)}`, ngan: `${hai(x.d)}/${hai(x.m)}` }; };
   const giuaTrua = (y, m, d) => TV.sangUTC(y, m, d, 12, 0, VN);
+  // Ngày tự động bắt đầu tại thời điểm có thật đầu tiên, kể cả khi múi giờ bỏ qua 00:00.
+  function dauNgay(y, m, d, tz) {
+    try { return TV.sangUTC(y, m, d, 0, 0, tz); } catch (e) {
+      if (e.code !== 'GIO_KHONG_TON_TAI') throw e;
+      const moc = Date.UTC(y, m - 1, d), ngay = y * 10000 + m * 100 + d;
+      let lo = moc - 864e5, hi = moc + 864e5;
+      while (hi - lo > 1000) {
+        const giua = Math.floor((lo + hi) / 2000) * 1000, x = TV.ngayTai(new Date(giua), tz);
+        if (x.y * 10000 + x.m * 100 + x.d < ngay) lo = giua; else hi = giua;
+      }
+      const x = TV.ngayTai(new Date(hi), tz);
+      if (x.y !== y || x.m !== m || x.d !== d) throw e;
+      return new Date(hi);
+    }
+  }
   const nha = (cungSao, goc) => (cungSao - goc + 12) % 12; // 0 = nhà 1
   // Băm FNV-1a để chọn câu cố định theo ngày và cung (ai xem cũng thấy giống nhau)
   const bam = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -28,7 +43,7 @@
       const t = TV.sangUTC(y, m, d, h, mi || 0, tz), lon = TV.kinhDo('matTroi', t);
       return { cung: CUNG[TV.cungCua(lon)], doTrongCung: TV.chuan(lon) % 30, theoBang: cungTheoBang(m, d), coGio: true };
     }
-    const dau = TV.sangUTC(y, m, d, 0, 0, tz), cuoi = TV.sangUTC(y, m, d, 23, 59, tz);
+    const dau = dauNgay(y, m, d, tz), cuoi = TV.sangUTC(y, m, d, 23, 59, tz);
     const ca = TV.cungCua(TV.kinhDo('matTroi', dau)), cb = TV.cungCua(TV.kinhDo('matTroi', cuoi));
     const kq = { cung: CUNG[TV.cungCua(TV.kinhDo('matTroi', TV.sangUTC(y, m, d, 12, 0, tz)))], theoBang: cungTheoBang(m, d), coGio: false };
     if (ca !== cb) {
@@ -157,7 +172,7 @@
   // ---------- 3. Tử vi hằng ngày ----------
   function tuViNgay(s, y, m, d) {
     const c = CUNG[s], { t, v, n, diem, tong } = diemNgay(s, y, m, d), khoa = `${y}-${m}-${d}|${s}`;
-    const dau = TV.sangUTC(y, m, d, 0, 0, VN), cuoi = TV.sangUTC(y, m, d, 23, 59, VN);
+    const dau = dauNgay(y, m, d, VN), cuoi = TV.sangUTC(y, m, d, 23, 59, VN);
     const doi = TV.timGiaoCung('matTrang', dau, cuoi, 0.25)[0];
     const mt = CUNG[v.matTrang.cung];
     return {
@@ -211,7 +226,7 @@
     const ngay = Array.from({ length: 7 }, (_, i) => { const [a, b, e] = ngayCong(y0, m0, d0, i); return Object.assign(diemNgay(s, a, b, e), { y: a, m: b, d: e }); });
     const giua = ngay[3].v, diem = trungBinh(ngay), xep = [...ngay].sort((a, b) => b.tong - a.tong);
     const ten = x => `${THU[new Date(Date.UTC(x.y, x.m - 1, x.d)).getUTCDay()]} ${hai(x.d)}/${hai(x.m)}`;
-    const t0 = TV.sangUTC(y0, m0, d0, 0, 0, VN), t1 = new Date(+t0 + 7 * 864e5);
+    const t0 = dauNgay(y0, m0, d0, VN), t1 = new Date(+t0 + 7 * 864e5);
     return {
       loai: 'tuan', cung: c.id, tenCung: c.ten, tu: `${hai(d0)}/${hai(m0)}/${y0}`, den: (() => { const [a, b, e] = ngayCong(y0, m0, d0, 6); return `${hai(e)}/${hai(b)}/${a}`; })(),
       chuDe: CHU_DE_THANG[nha(giua.matTroi.cung, s)],
@@ -226,7 +241,7 @@
   function tuViThang(s, y, m) {
     const c = CUNG[s], soNgay = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const ngay = Array.from({ length: soNgay }, (_, i) => Object.assign(diemNgay(s, y, m, i + 1), { y, m, d: i + 1 }));
-    const t0 = TV.sangUTC(y, m, 1, 0, 0, VN), t1 = TV.sangUTC(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1, 0, 0, VN);
+    const t0 = dauNgay(y, m, 1, VN), t1 = dauNgay(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1, VN);
     const xep = [...ngay].sort((a, b) => b.tong - a.tong);
     const mtDau = ngay[0].v.matTroi.cung, giao = TV.timGiaoCung('matTroi', t0, t1);
     const chuDe = [{ tu: `01/${hai(m)}`, nha: nha(mtDau, s) + 1, loi: CHU_DE_THANG[nha(mtDau, s)] }]
@@ -249,7 +264,7 @@
   // Nhà nào quan trọng cho lĩnh vực nào (dùng cho tử vi năm)
   const NHA_LV = { tinhYeu: [4, 6, 0, 10], congViec: [9, 5, 1, 0], taiChinh: [1, 7, 10, 9], sucKhoe: [0, 5, 11] };
   function tuViNam(s, y) {
-    const c = CUNG[s], t0 = TV.sangUTC(y, 1, 1, 0, 0, VN), t1 = TV.sangUTC(y + 1, 1, 1, 0, 0, VN);
+    const c = CUNG[s], t0 = dauNgay(y, 1, 1, VN), t1 = dauNgay(y + 1, 1, 1, VN);
     const giaiDoan = ma => { const ds = TV.timGiaoCung(ma, t0, t1, 2), ra = [];
       let cc = TV.cungCua(TV.kinhDo(ma, t0)), tu = '01/01';
       ds.forEach(g => { ra.push({ tu, den: ngayVN(new Date(+g.t - 864e5)).ngan, cung: CUNG[cc].ten, nha: nha(cc, s) + 1, loi: (ma === 'moc' ? MOC_NHA : THO_NHA)[nha(cc, s)] }); cc = g.cung; tu = ngayVN(g.t).ngan; });
@@ -258,7 +273,7 @@
     const moc = giaiDoan('moc'), tho = giaiDoan('tho');
     const nhaMoc = new Set(moc.map(x => x.nha - 1)), nhaTho = new Set(tho.map(x => x.nha - 1));
     const diem = Object.fromEntries(Object.entries(NHA_LV).map(([k, ds]) => [k, Math.max(1, Math.min(5, 3 + ds.filter(n => nhaMoc.has(n)).length * (k === 'sucKhoe' ? 1 : 2) - ds.filter(n => nhaTho.has(n)).length
-      + (gocCung(TV.cungCua(TV.kinhDo('moc', TV.sangUTC(y, 7, 1, 0, 0, VN))), s)[1] > 0 ? 1 : 0)))]));
+      + (gocCung(TV.cungCua(TV.kinhDo('moc', dauNgay(y, 7, 1, VN))), s)[1] > 0 ? 1 : 0)))]));
     const bc = Object.fromEntries(Object.entries(NHA_LV).map(([k, ds]) => {
       const m = moc.filter(x => ds.includes(x.nha - 1)), t = tho.filter(x => ds.includes(x.nha - 1));
       return [k, [m.length ? `Từ ${m[0].tu} đến ${m[0].den}, Sao Mộc ở ${tenNha(m[0].nha - 1)} mở ra cơ hội cho chuyện này.` : '',
@@ -347,7 +362,7 @@
     };
     // Không có giờ sinh: Mặt Trăng (và hiếm khi Mặt Trời) có thể đổi cung trong ngày
     if (!coGio) {
-      const dau = TV.sangUTC(y, m, d, 0, 0, tz), cuoi = TV.sangUTC(y, m, d, 23, 59, tz);
+      const dau = dauNgay(y, m, d, tz), cuoi = TV.sangUTC(y, m, d, 23, 59, tz);
       for (const ma of ['matTroi', 'matTrang']) {
         const ca = TV.cungCua(TV.kinhDo(ma, dau)), cb = TV.cungCua(TV.kinhDo(ma, cuoi));
         if (ca !== cb) out.sao.find(x => x.ma === ma).chuaChac = [CUNG[ca].ten, CUNG[cb].ten];

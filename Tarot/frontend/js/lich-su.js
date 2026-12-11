@@ -35,9 +35,14 @@
     try {
       const ds = JSON.parse(localStorage.getItem(KEY)) || [];
       const T = root.Tarot;
-      // Bỏ bản ghi hỏng hoặc không còn khớp bộ bài
-      return Array.isArray(ds) ? ds.filter(x => x && T.KIEU_TRAI[x.kieu] && T.CHU_DE[x.chuDe] && Array.isArray(x.chon)
-        && x.chon.length === T.KIEU_TRAI[x.kieu].viTri.length && x.chon.every(c => Number.isInteger(c.id) && c.id >= 0 && c.id < 78)) : [];
+      // ponytail: lịch sử dùng ISO UTC do ứng dụng tạo; chuẩn hóa timestamp tại bước nhập nếu thêm import.
+      return Array.isArray(ds) ? ds.filter(x => x && typeof x.id === 'string' && x.id.trim()
+        && typeof x.luc === 'string' && Number.isFinite(Date.parse(x.luc)) && new Date(x.luc).toISOString() === x.luc
+        && typeof x.kieu === 'string' && Object.hasOwn(T.KIEU_TRAI, x.kieu) && typeof x.chuDe === 'string' && Object.hasOwn(T.CHU_DE, x.chuDe)
+        && (x.cauHoi === undefined || typeof x.cauHoi === 'string') && (x.ghiChu === undefined || typeof x.ghiChu === 'string') && Array.isArray(x.chon)
+        && x.chon.length === T.KIEU_TRAI[x.kieu].viTri.length
+        && x.chon.every(c => c && Number.isInteger(c.id) && c.id >= 0 && c.id < T.BO_BAI.length && (c.nguoc === undefined || typeof c.nguoc === 'boolean'))
+        && new Set(x.chon.map(c => c.id)).size === x.chon.length) : [];
     } catch (e) { return []; }
   }
   function ghi(ds) { try { localStorage.setItem(KEY, JSON.stringify(ds.slice(0, TOI_DA))); return true; } catch (e) { return false; } }

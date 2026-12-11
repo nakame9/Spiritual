@@ -10,7 +10,7 @@
 
   function ve() {
     const v = doc('laso-tuvi-input'), t = doc('tra-cuu-ho-so');
-    $('hs').innerHTML = v && v.namSinh ? `<ul class="ds-tk"><li><span>${v.nam ? 'Nam' : 'Nữ'}, sinh ${esc(v.ngay)}/${esc(v.thang)}/${esc(v.namSinh)}${v.am ? ' âm lịch' : ' dương lịch'}, giờ ${CHI[v.gio] || ''}<span class="muted">Dùng cho trang chủ, lá số, bản đồ sao</span></span><button type="button" class="nut-xoa" data-xoa="laso-tuvi-input">Xóa</button></li>
+    $('hs').innerHTML = (v && v.namSinh) || (t && t.y) ? `<ul class="ds-tk">${v && v.namSinh ? `<li><span>${v.nam ? 'Nam' : 'Nữ'}, sinh ${esc(v.ngay)}/${esc(v.thang)}/${esc(v.namSinh)}${v.am ? ' âm lịch' : ' dương lịch'}, giờ ${CHI[v.gio] || ''}<span class="muted">Dùng cho trang chủ, lá số, bản đồ sao</span></span><button type="button" class="nut-xoa" data-xoa="laso-tuvi-input">Xóa</button></li>` : ''}
       ${t && t.y ? `<li><span>Hồ sơ tra cứu: ${esc(t.d)}/${esc(t.m)}/${esc(t.y)}${t.gioiTinh ? `, ${t.gioiTinh === 'nam' ? 'nam' : 'nữ'}` : ''}<span class="muted">Dùng cho ngũ hành, phong thủy, trợ lý</span></span><button type="button" class="nut-xoa" data-xoa="tra-cuu-ho-so">Xóa</button></li>` : ''}</ul>`
       : trong('Chưa có hồ sơ ngày sinh.', 'index.html#q-form', 'Lập hồ sơ vận mệnh');
     const ls = doc('laso-ho-so') || [];

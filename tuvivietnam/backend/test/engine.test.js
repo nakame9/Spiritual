@@ -5,6 +5,11 @@ assert.deepStrictEqual(T.solar2lunar(22, 1, 2023), [1, 1, 2023, 0]);   // Tết 
 assert.deepStrictEqual(T.solar2lunar(21, 3, 2023), [30, 2, 2023, 0]);
 assert.deepStrictEqual(T.solar2lunar(22, 3, 2023), [1, 2, 2023, 1]);   // tháng 2 nhuận Quý Mão
 assert.deepStrictEqual(T.solar2lunar(20, 4, 2023), [1, 3, 2023, 0]);
+// Kỳ trăng trước mốc 1900 vẫn phải đổi âm/dương qua lại đúng.
+assert.deepStrictEqual(T.lunar2solar(1, 1, 1900, 0), [31, 1, 1900]);
+for (const d of [[1, 1, 1900], [31, 1, 1900], [1, 3, 1900], [1, 1, 1901], [22, 3, 2023], [31, 12, 2100]]) {
+  assert.deepStrictEqual(T.lunar2solar(...T.solar2lunar(...d)), d);
+}
 const L = T.lapLaSo({ ngay: 17, thang: 2, nam: 2026, gio: 1, namGioi: true });
 assert.strictEqual(L.canChi.nam, 'Bính Ngọ');
 assert.strictEqual(L.cung.filter(c => c.sao.some(s => s.loai === 1)).length > 0, true);
